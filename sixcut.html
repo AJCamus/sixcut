@@ -64,6 +64,7 @@
       font-size: 15px;
       line-height: 1.5;
     }
+    @media (min-width: 900px) { body { font-size: 16px; } }
     button, input, textarea, select { font: inherit; color: inherit; }
     button { cursor: pointer; }
     button:disabled { cursor: not-allowed; opacity: .46; }
@@ -392,7 +393,8 @@
           <button class="step" data-view="story"><span>04</span><strong>Storyboard</strong></button>
         </nav>
         <div class="rail-panel project-tools">
-          <p>Work stays in this tab. Export the project to keep your edit.</p>
+          <p>Autosave keeps your work in this browser. Export the project to take it with you.</p>
+          <p id="autosaveStatus" style="font-size:11px;color:var(--faint)"></p>
           <div class="mini-row">
             <button class="btn small" id="exportProject">Export</button>
             <label class="btn small" for="projectFile">Import</label>
@@ -405,6 +407,10 @@
         <section class="view active" id="view-setup">
           <div class="section-head">
             <div><span class="eyebrow">Source material</span><h2>Give the timeline something to hear.</h2><p>The full mix sets duration and playback. An isolated vocal stem improves cut and caption placement, but it is optional.</p></div>
+          </div>
+          <div class="panel pad" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap">
+            <div><strong>Start here</strong><p style="margin:4px 0 0;color:var(--muted);font-size:12px">A song is required — everything else builds from it. Try the built-in sample to see the flow, or upload your own mix.</p></div>
+            <div class="row"><button class="btn accent" id="startSample" type="button">Try the sample</button><button class="btn" id="startUpload" type="button">Upload a song</button></div>
           </div>
           <div class="setup-grid">
             <div class="panel pad">
@@ -495,29 +501,15 @@
           <div class="metrics"><div class="metric"><b id="mDuration">—</b><span>track length</span></div><div class="metric"><b id="mCuts">0</b><span>clips</span></div><div class="metric"><b id="mWords">0</b><span>lyric words</span></div><div class="metric"><b id="mCoverage">0%</b><span>captioned</span></div></div>
           <div class="wave-wrap"><canvas id="wave" width="1000" height="150"></canvas><div class="time-axis"><span>0:00</span><span id="waveEnd">0:00</span></div></div>
           <div class="toolbar">
-            <div class="seg-control"><label for="cutLength">Base cut</label><input id="cutLength" type="number" value="6" min="3" max="15" step="0.5"><span>sec</span><button class="btn small" id="rebuildCuts">Rebuild</button></div>
+            <div class="seg-control"><label for="cutLength">Base cut · 6s default, up to 15s</label><input id="cutLength" type="number" value="6" min="3" max="15" step="0.5"><span>sec</span><button class="btn small accent" id="rebuildCuts">Rebuild</button></div>
             <div class="row"><button class="btn small" id="undoBtn" disabled>Undo delete</button><button class="btn small accent" data-go="captions">Edit captions →</button></div>
           </div>
           <div id="cutsList" class="cuts"></div>
+          <div class="action-bar"><button class="btn accent" data-go="captions">Continue to captions →</button></div>
         </section>
 
         <section class="view" id="view-captions">
           <div class="section-head"><div><span class="eyebrow">Caption desk</span><h2>Make every word arrive on purpose.</h2><p>The vocal trace provides a first timing pass. Nudge or stretch either edge, merge neighbors when they meet, and split a block at the text cursor.</p></div></div>
-          <div class="caption-batchbar">
-            <div><strong>Karaoke cue</strong><br><small>Toggle an early cue so each lyric appears just before it is sung.</small></div>
-            <div class="nudge-controls"><label class="checkline" for="karaokeNudgeOn"><input id="karaokeNudgeOn" type="checkbox"><span>Early cue</span></label><input class="karaoke-range" id="karaokeNudge" type="range" min="10" max="2000" step="10" value="250" aria-label="Karaoke lead in milliseconds"><output id="karaokeNudgeValue" for="karaokeNudge">250 ms</output><button class="btn small" id="captionCountIns" type="button">Add count-ins</button></div>
-          </div>
-          <div class="timeline-toolbar">
-            <div><strong>Waveform & caption lane</strong><small id="timelineWindow">Full song</small></div>
-            <div class="transport" aria-label="Timeline transport"><button class="btn small accent" id="timelinePlay" type="button" disabled>Play from playhead</button><button class="btn small" id="timelinePause" type="button" disabled>Pause</button><button class="btn small" id="timelineStop" type="button" disabled>Stop · return to top</button><span class="transport-time" id="timelinePlayheadTime">0:00.000</span></div>
-            <div class="timeline-zoom"><button class="btn small" id="timelinePanBack" type="button" aria-label="Pan timeline earlier">←</button><button class="btn small" id="timelineZoomOut" type="button" aria-label="Zoom waveform out">−</button><label for="timelineZoom">Zoom</label><input id="timelineZoom" type="range" min="0" max="18" step="0.25" value="0" aria-label="Waveform timeline zoom"><output id="timelineZoomValue" for="timelineZoom">1×</output><button class="btn small" id="timelineZoomIn" type="button" aria-label="Zoom waveform in">+</button><button class="btn small" id="timelinePanForward" type="button" aria-label="Pan timeline later">→</button></div>
-          </div>
-          <div class="caption-timeline" id="captionTimeline" aria-label="Audio waveform with caption regions underneath"><div class="wave-lane"><canvas class="timeline-wave" id="captionWave" width="1000" height="108"></canvas></div><div class="regions-lane" id="captionRegions"></div><i class="timeline-playhead" id="captionPlayhead" hidden></i><span class="timeline-axis-label start" id="captionTimelineStart">0:00</span><span class="timeline-axis-label end" id="captionTimelineEnd">0:00</span></div>
-          <div class="caption-worktools">
-            <div class="row"><button class="btn small" id="captionUndo" type="button" disabled>Undo caption edit</button><button class="btn small" id="captionRedo" type="button" disabled>Redo</button><label for="cpsLimit">CPS warning</label><input id="cpsLimit" type="number" min="5" max="60" step="1" value="17" aria-label="Characters per second warning threshold"><span>chars/sec</span></div>
-            <div class="row"><label for="batchShift">Shift all</label><input id="batchShift" type="number" min="1" max="10000" step="10" value="100" aria-label="Batch shift milliseconds"><span>ms</span><button class="btn small" id="shiftEarlier" type="button">Earlier</button><button class="btn small" id="shiftLater" type="button">Later</button></div>
-          </div>
-          <div class="merge-offer" id="mergeOffer" role="status" aria-live="polite" hidden></div>
           <div class="editor-layout">
             <div id="captionList" class="caption-list"></div>
             <aside class="preview">
@@ -534,6 +526,21 @@
               </div>
             </aside>
           </div>
+          <div class="caption-batchbar">
+            <div><strong>Karaoke cue</strong><br><small>Toggle an early cue so each lyric appears just before it is sung.</small></div>
+            <div class="nudge-controls"><label class="checkline" for="karaokeNudgeOn"><input id="karaokeNudgeOn" type="checkbox"><span>Early cue</span></label><input class="karaoke-range" id="karaokeNudge" type="range" min="10" max="2000" step="10" value="250" aria-label="Karaoke lead in milliseconds"><output id="karaokeNudgeValue" for="karaokeNudge">250 ms</output><button class="btn small" id="captionCountIns" type="button">Add count-ins</button></div>
+          </div>
+          <div class="timeline-toolbar">
+            <div><strong>Waveform & caption lane</strong><small id="timelineWindow">Full song</small></div>
+            <div class="transport" aria-label="Timeline transport"><button class="btn small accent" id="timelinePlay" type="button" disabled>Play from playhead</button><button class="btn small" id="timelinePause" type="button" disabled>Pause</button><button class="btn small" id="timelineStop" type="button" disabled>Stop · return to top</button><span class="transport-time" id="timelinePlayheadTime">0:00.000</span></div>
+            <div class="timeline-zoom"><button class="btn small" id="timelinePanBack" type="button" aria-label="Pan timeline earlier">←</button><button class="btn small" id="timelineZoomOut" type="button" aria-label="Zoom waveform out">−</button><label for="timelineZoom">Zoom</label><input id="timelineZoom" type="range" min="0" max="18" step="0.25" value="0" aria-label="Waveform timeline zoom"><output id="timelineZoomValue" for="timelineZoom">1×</output><button class="btn small" id="timelineZoomIn" type="button" aria-label="Zoom waveform in">+</button><button class="btn small" id="timelinePanForward" type="button" aria-label="Pan timeline later">→</button></div>
+          </div>
+          <div class="caption-timeline" id="captionTimeline" aria-label="Audio waveform with caption regions underneath"><div class="wave-lane"><canvas class="timeline-wave" id="captionWave" width="1000" height="108"></canvas></div><div class="regions-lane" id="captionRegions"></div><i class="timeline-playhead" id="captionPlayhead" hidden></i><span class="timeline-axis-label start" id="captionTimelineStart">0:00</span><span class="timeline-axis-label end" id="captionTimelineEnd">0:00</span></div>
+          <div class="caption-worktools">
+            <div class="row"><button class="btn small" id="captionUndo" type="button" disabled>Undo caption edit</button><button class="btn small" id="captionRedo" type="button" disabled>Redo</button><label for="cpsLimit">CPS warning</label><input id="cpsLimit" type="number" min="5" max="60" step="1" value="17" aria-label="Characters per second warning threshold"><span>chars/sec</span></div>
+            <div class="row"><label for="batchShift">Shift all</label><input id="batchShift" type="number" min="1" max="10000" step="10" value="100" aria-label="Batch shift milliseconds"><span>ms</span><button class="btn small" id="shiftEarlier" type="button">Earlier</button><button class="btn small" id="shiftLater" type="button">Later</button></div>
+          </div>
+          <div class="merge-offer" id="mergeOffer" role="status" aria-live="polite" hidden></div>
           <div class="action-bar"><button class="btn accent" data-go="story">Build the storyboard →</button></div>
         </section>
 
@@ -558,17 +565,18 @@
             <div class="panel shot-list" id="shotList"></div>
             <div>
               <div class="panel pad">
+                <div class="field"><label for="sceneName">Scene name</label><input id="sceneName" type="text" value="Scene 1"></div>
                 <div class="field"><label for="worldBible">World bible / continuity lock</label><textarea id="worldBible" style="min-height:100px" placeholder="Character, wardrobe, location, palette, camera language, objects that must remain consistent…"></textarea></div>
                 <div class="field"><span class="field-label">Performance mode</span><div class="mode-set" id="modeSet"><button class="mode active" data-mode="Act">Act</button><button class="mode" data-mode="Sing">Sing</button><button class="mode" data-mode="Dance">Dance</button><button class="mode" data-mode="Perform">Perform</button><button class="mode" data-mode="Abstract">Abstract</button></div></div>
                 <div class="field"><label for="shotPrompt">Shot direction</label><textarea id="shotPrompt" placeholder="What happens in this six-second shot? Include the subject, action, framing, movement, and emotional beat."></textarea></div>
                 <div class="field"><label for="promptStyle">Visual treatment</label><select id="promptStyle"><option>Cinematic realism</option><option>Practical miniature</option><option>Hand-painted animation</option><option>Graphic music video</option><option>Lo-fi analog</option><option>Surreal dream logic</option></select></div>
                 <div class="field"><label for="negativePrompt">Avoid</label><input id="negativePrompt" aria-label="Things to avoid" type="text" value="burned-in text, captions, logos, watermarks, warped hands, duplicate limbs, unplanned lip sync"></div>
-                <div class="field"><label for="compiledPrompt">Compiled prompt</label><textarea class="compiled" id="compiledPrompt" aria-label="Compiled prompt" readonly></textarea></div>
+                <div class="field"><label for="compiledPrompt">Compiled prompt</label><textarea class="compiled" id="compiledPrompt" aria-label="Compiled prompt" readonly></textarea><small style="color:var(--muted)">The full prompt Sixcut hands to your video model — direction, world, lyric beat, and the avoid list, kept together so every shot stays in the same world. It updates as you type.</small></div>
                 <div class="row"><button class="btn accent" id="applyShot">Apply to shot</button><button class="btn" id="copyPrompt">Copy prompt</button></div>
               </div>
               <div class="callout" style="margin-top:10px"><strong>Reference lock:</strong> reuse the same character and environment reference images in your video model. Sixcut keeps the written continuity block identical across shots; it does not upload or render media.</div>
               <div class="handoff">
-                <div class="handoff-head"><div><strong>Last frame → next block</strong><div style="color:var(--muted);font-size:11px">Compare the outgoing frame with the next scene’s opening frame before you finalize prompts.</div></div><button class="btn small" id="checkHandoff" type="button">Check handoff</button></div>
+                <div class="handoff-head"><div><strong>Last frame → next block</strong><div style="color:var(--muted);font-size:11px">Compare the outgoing frame with the next scene’s opening frame before you finalize prompts. Add an MP4 to each scene to see the handoff.</div></div><button class="btn small" id="checkHandoff" type="button">Check handoff</button></div>
                 <div class="handoff-frames"><figure class="handoff-frame"><canvas id="handoffOut" width="640" height="360"></canvas><figcaption id="handoffOutLabel">Current scene · last frame</figcaption></figure><figure class="handoff-frame"><canvas id="handoffIn" width="640" height="360"></canvas><figcaption id="handoffInLabel">Next scene · first frame</figcaption></figure></div>
               </div>
             </div>
@@ -603,6 +611,11 @@
   var $$ = function (s, root) { return Array.prototype.slice.call((root || document).querySelectorAll(s)); };
   var toastTimer;
   function toast(msg) { var el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 2200); }
+  var AUTOSAVE_KEY='sixcut-autosave-v1', dirty=false, autosaveTimer=null, autosaving=false;
+  function markDirty(){if(autosaving)return;dirty=true;scheduleAutosave();}
+  function scheduleAutosave(){clearTimeout(autosaveTimer);autosaveTimer=setTimeout(autosaveNow,600);}
+  function autosaveNow(){try{if(!state.cuts.length&&!state.captions.length)return;autosaving=true;localStorage.setItem(AUTOSAVE_KEY,JSON.stringify(projectData()));autosaving=false;dirty=false;var st=$('#autosaveStatus');if(st)st.textContent='Autosaved '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}catch(e){autosaving=false;}}
+  window.addEventListener('beforeunload',function(e){if(dirty){e.preventDefault();e.returnValue='';}});
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]; }); }
   function fmt(t, decimal) { t = Math.max(0, Number(t)||0); var m = Math.floor(t/60), s = t-m*60; return m + ':' + (s<10?'0':'') + s.toFixed(decimal ? 1 : 0); }
   function stamp(t, vtt) { var ms = Math.round(Math.max(0,t)*1000), h=Math.floor(ms/3600000); ms%=3600000; var m=Math.floor(ms/60000); ms%=60000; var s=Math.floor(ms/1000), n=ms%1000; return [h,m,s].map(function(x){return String(x).padStart(2,'0');}).join(':') + (vtt?'.':',') + String(n).padStart(3,'0'); }
@@ -721,8 +734,10 @@
     for(var i=0;i<d.length;i++){var t=i/sr, beat=t%1.5, env=Math.max(0,1-beat*3.4), kick=Math.sin(2*Math.PI*(58+45*Math.exp(-beat*16))*t)*env*.34, pad=(Math.sin(2*Math.PI*110*t)+Math.sin(2*Math.PI*165*t)*.55)*.08, gate=(t%6<4.7)?1:.18;d[i]=(kick+pad*gate)*Math.min(1,t*.8)*Math.min(1,(dur-t)*.8);}
     if(state.audioUrl)URL.revokeObjectURL(state.audioUrl);state.audioBuffer=buf;state.duration=dur;state.audioUrl=URL.createObjectURL(waveBlob(buf));state.peaks=makePeaks(buf,600);
     $('#projectTitle').value='Sixcut sample';$('#lyrics').value='Take the breath\nFind the pulse\n\nLet the picture move\nCut on the feeling\n\nNot just the clock\nMake the moment land';state.preparedLyrics=$('#lyrics').value.trim();state.importedSrt=false;state.sourceTimedCaptions=[];state.countInAnchorLocked=false;$('#prepStatus').textContent='6 blocks prepared · timing is next';setAnchor(2,'manual');
-    $('#mixName').textContent='Built-in sample · 0:24.0';$('#mixName').classList.add('show');setTempo(80,'detected');$('#setupStatus').textContent='Sample ready. Build the timeline, then change anything.';$('#setupStatus').className='status-line ok';updateSignals();ctx.close();
+    $('#mixName').textContent='Built-in sample · 0:24.0';$('#mixName').classList.add('show');setTempo(80,'detected');$('#setupStatus').textContent='Sample ready. Build the timeline, then change anything.';$('#setupStatus').className='status-line ok';updateSignals();markDirty();window.scrollTo({top:0,behavior:'smooth'});ctx.close();
   });
+  $('#startSample').addEventListener('click',function(){$('#demoBtn').click();});
+  $('#startUpload').addEventListener('click',function(){$('#mixFile').click();});
   function makePeaks(buf, count){ var data=buf.getChannelData(0), step=Math.max(1,Math.floor(data.length/count)), peaks=[]; for(var i=0;i<count;i++){var max=0,start=i*step;for(var j=0;j<step&&start+j<data.length;j++){var v=Math.abs(data[start+j]);if(v>max)max=v;}peaks.push(max);} return peaks; }
   function makeEnvelope(buf, frameSeconds){
     var d=buf.getChannelData(0), size=Math.max(1,Math.floor(buf.sampleRate*frameSeconds)), env=[];
@@ -870,7 +885,7 @@
   function refreshCaptionLayout(){
     if(state.importedSrt&&state.sourceTimedCaptions.length)state.captions=state.timedImportMode==='preserve'?state.sourceTimedCaptions.map(function(c){return {id:c.id,start:c.start,end:c.end,text:c.text};}):reflowTimedCaptions(state.sourceTimedCaptions,state.captionLayout);
     else if(state.duration&&$('#lyrics').value.trim())state.captions=autoCaptionTimes(splitLyrics($('#lyrics').value.trim(),state.captionLayout),state.lyricsStart);
-    state.captions=addCountIns(state.captions);state.karaokeBase=null;renderCaptions();renderCuts();if($('#view-story').classList.contains('active'))renderStory();
+    state.captions=addCountIns(state.captions);state.karaokeBase=null;renderCaptions();renderCuts();markDirty();if($('#view-story').classList.contains('active'))renderStory();
   }
   function autoCaptionTimes(lines,start){
     var weights=lines.map(function(line){return Math.max(1,line.split(/\s+/).length);}),totalWeight=weights.reduce(function(a,b){return a+b;},0)||1,available=Math.max(.6,state.duration-start),used=0;
@@ -892,7 +907,8 @@
     }));
   }
   function buildTimeline() {
-    var len=Math.max(3,Math.min(15,Number($('#cutLength').value)||6));
+    var raw=Number($('#cutLength').value)||6, len=Math.max(3,Math.min(15,raw));
+    if(len!==raw){$('#cutLength').value=len;toast('Base cut clamped to '+len+'s (3–15s allowed)');}
     state.lyrics=(state.preparedLyrics||$('#lyrics').value).trim(); state.title=$('#projectTitle').value.trim(); state.aspect=$('#aspect').value;
     var requestedStart=parseTime($('#lyricsStart').value); if(!Number.isFinite(requestedStart)||requestedStart<0||requestedStart>=state.duration){$('#setupStatus').textContent='Set “Lyrics begin at” to a time inside the song.';$('#setupStatus').className='status-line error';nav('setup');return;}
     state.lyricsStart=requestedStart; $('#lyricsStart').value=fieldTime(requestedStart);
@@ -906,10 +922,17 @@
     if(state.captionLayout==='karaoke')state.captions.forEach(function(c){if(c.sectionStart&&c.start>0&&c.start<state.duration){bounds=bounds.filter(function(b){return b===0||b===state.duration||Math.abs(b-c.start)>1.2;});bounds.push(c.start);}});
     bounds.sort(function(a,b){return a-b;});bounds=bounds.filter(function(v,i,a){return i===0||Math.abs(v-a[i-1])>.02;});
     state.cuts=[]; for(var i=0;i<bounds.length-1;i++){var start=bounds[i],end=bounds[i+1];state.cuts.push({id:'cut-'+Date.now()+'-'+i,start:start,end:end});}
-    syncShots(); renderCuts(); renderCaptions(); updateMetrics(); nav('cuts');
+    syncShots(); renderCuts(); renderCaptions(); updateMetrics(); markDirty(); nav('cuts');
   }
-  $('#analyzeBtn').addEventListener('click',buildTimeline); $('#rebuildCuts').addEventListener('click',function(){if(state.audioBuffer)buildTimeline();});
-  function syncShots(){ state.shots=state.cuts.map(function(c,i){var old=state.shots[i]||{};return {id:c.id,start:c.start,end:c.end,mode:old.mode||'Act',prompt:old.prompt||'',style:old.style||'Cinematic realism',compiled:old.compiled||'',rendered:old.rendered||false,mediaUrl:old.mediaUrl||'',mediaName:old.mediaName||''};}); }
+  function shotsHaveEdits(){return state.shots.some(function(s){return (s.prompt&&s.prompt.trim())||s.mode!=='Act'||s.style!=='Cinematic realism'||s.rendered;});}
+  function rebuildCuts(){
+    if(!state.audioBuffer)return;
+    if(state.cuts.length&&shotsHaveEdits()&&!confirm('Rebuilding re-cuts the timeline — scene prompts and modes may move or be lost. Rebuild anyway?'))return;
+    buildTimeline();
+  }
+  $('#analyzeBtn').addEventListener('click',buildTimeline); $('#rebuildCuts').addEventListener('click',rebuildCuts);
+  $('#cutLength').addEventListener('change',function(){var raw=Number(this.value)||6,clamped=Math.max(3,Math.min(15,raw));if(clamped!==raw){this.value=clamped;toast('Base cut clamped to '+clamped+'s (3–15s allowed)');}});
+  function syncShots(){ state.shots=state.cuts.map(function(c,i){var old=state.shots[i]||{};return {id:c.id,name:old.name||('Scene '+(i+1)),start:c.start,end:c.end,mode:old.mode||'Act',prompt:old.prompt||'',style:old.style||'Cinematic realism',compiled:old.compiled||'',rendered:old.rendered||false,mediaUrl:old.mediaUrl||'',mediaName:old.mediaName||''};}); }
   function updateMetrics(){ $('#mDuration').textContent=fmt(state.duration);$('#mCuts').textContent=state.cuts.length;$('#mWords').textContent=state.lyrics?state.lyrics.split(/\s+/).length:0;$('#mCoverage').textContent=state.lyrics?'100%':'0%';$('#waveEnd').textContent=fmt(state.duration);$('#playDuration').textContent=fmt(state.duration,true); }
   function captionAt(t){return state.captions.find(function(c){return t>=c.start&&t<c.end;});}
   function captionForRange(start,end){
@@ -918,11 +941,11 @@
   }
   function renderCuts(){
     var wrap=$('#cutsList'); if(!state.cuts.length){wrap.innerHTML='<div class="empty"><strong>No cuts yet.</strong>Add a full mix in Source, then build the timeline.</div>';return;}
-    wrap.innerHTML=state.cuts.map(function(c,i){var cap=captionForRange(c.start,c.end);return '<article class="cut-card"><span class="cut-num">'+String(i+1).padStart(2,'0')+'</span><div class="cut-main"><div class="cut-time">'+fmt(c.start,true)+' → '+fmt(c.end,true)+' <span style="color:var(--faint)">· '+(c.end-c.start).toFixed(1)+'s</span></div><div class="cut-caption">'+esc(cap?cap.text:'Instrumental / no lyric assigned')+'</div></div><div class="cut-actions"><button class="btn small" data-open-cut="'+i+'">Open</button><button class="btn small danger" data-delete="'+i+'" aria-label="Delete cut '+(i+1)+'">Delete</button></div></article>';}).join('');
-    $$('[data-delete]',wrap).forEach(function(b){b.onclick=function(){var i=Number(b.dataset.delete);state.deleted.push({index:i,cut:state.cuts[i],shot:state.shots[i]});state.cuts.splice(i,1);state.shots.splice(i,1);$('#undoBtn').disabled=false;renderCuts();updateMetrics();};});
+    wrap.innerHTML=state.cuts.map(function(c,i){var cap=captionForRange(c.start,c.end),nm=(state.shots[i]&&state.shots[i].name)||('Scene '+(i+1));return '<article class="cut-card"><span class="cut-num">'+String(i+1).padStart(2,'0')+'</span><div class="cut-main"><div class="cut-time">'+esc(nm)+' · '+fmt(c.start,true)+' → '+fmt(c.end,true)+' <span style="color:var(--faint)">· '+(c.end-c.start).toFixed(1)+'s</span></div><div class="cut-caption">'+esc(cap?cap.text:'Instrumental / no lyric assigned')+'</div></div><div class="cut-actions"><button class="btn small" data-open-cut="'+i+'">Edit prompt</button><button class="btn small danger" data-delete="'+i+'" aria-label="Delete cut '+(i+1)+'">Delete</button></div></article>';}).join('');
+    $$('[data-delete]',wrap).forEach(function(b){b.onclick=function(){var i=Number(b.dataset.delete),nm=(state.shots[i]&&state.shots[i].name)||('Scene '+(i+1));if(!confirm('Delete '+nm+'? You can undo it right after.'))return;state.deleted.push({index:i,cut:state.cuts[i],shot:state.shots[i]});state.cuts.splice(i,1);state.shots.splice(i,1);$('#undoBtn').disabled=false;renderCuts();updateMetrics();markDirty();};});
     $$('[data-open-cut]',wrap).forEach(function(b){b.onclick=function(){state.selectedShot=Number(b.dataset.openCut);nav('story');};});
   }
-  $('#undoBtn').onclick=function(){var x=state.deleted.pop();if(!x)return;state.cuts.splice(x.index,0,x.cut);state.shots.splice(x.index,0,x.shot);$('#undoBtn').disabled=!state.deleted.length;renderCuts();updateMetrics();toast('Cut restored');};
+  $('#undoBtn').onclick=function(){var x=state.deleted.pop();if(!x)return;state.cuts.splice(x.index,0,x.cut);state.shots.splice(x.index,0,x.shot);$('#undoBtn').disabled=!state.deleted.length;renderCuts();updateMetrics();markDirty();toast('Cut restored');};
   function drawWave(){
     var c=$('#wave'), rect=c.getBoundingClientRect(), dpr=window.devicePixelRatio||1;c.width=Math.max(1,Math.floor(rect.width*dpr));c.height=Math.floor(130*dpr);var x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.save();x.scale(dpr,dpr);var w=rect.width,h=130;
     x.strokeStyle='#2c4a42';x.lineWidth=1;for(var g=1;g<6;g++){x.beginPath();x.moveTo(0,h*g/6);x.lineTo(w,h*g/6);x.stroke();}
@@ -933,7 +956,7 @@
 
   function cloneCaptions(){return state.captions.map(function(c){return Object.assign({},c);});}
   function updateHistoryButtons(){$('#captionUndo').disabled=!state.captionUndo.length;$('#captionRedo').disabled=!state.captionRedo.length;}
-  function rememberCaptionEdit(){state.captionUndo.push(cloneCaptions());if(state.captionUndo.length>60)state.captionUndo.shift();state.captionRedo=[];state.karaokeBase=null;state.pendingMerge=null;updateHistoryButtons();}
+  function rememberCaptionEdit(){state.captionUndo.push(cloneCaptions());if(state.captionUndo.length>60)state.captionUndo.shift();state.captionRedo=[];state.karaokeBase=null;state.pendingMerge=null;updateHistoryButtons();markDirty();}
   function restoreCaptionState(next){state.captions=next.map(function(c){return Object.assign({},c);});state.pendingMerge=null;renderCaptions();renderCuts();if($('#view-story').classList.contains('active'))renderStory();}
   function findMergeCandidate(index,edge){
     var c=state.captions[index];if(!c||c.countIn)return null;
@@ -1011,10 +1034,10 @@
     $$('[data-cap-end]',wrap).forEach(function(el){el.onchange=function(){setEdge(+el.dataset.capEnd,'end',el.value);};});
     $$('[data-nudge]',wrap).forEach(function(el){el.onclick=function(){var i=+el.dataset.nudge,edge=el.dataset.edge;setEdge(i,edge,state.captions[i][edge]+Number(el.dataset.delta));};});
     $$('[data-snap]',wrap).forEach(function(el){el.onclick=function(){var i=+el.dataset.snap,edge=el.dataset.edge,c=state.captions[i];if(!state.stemOnsets.length){toast('Add a vocal stem to snap to transients');return;}var target=c[edge],snapped=nearestOnset(target,1);if(Math.abs(snapped-target)<.001){toast('No nearby vocal transient found');return;}setEdge(i,edge,snapped);toast((edge==='start'?'In':'Out')+' snapped to '+fieldTime(snapped));};});
-    $$('[data-cap-text]',wrap).forEach(function(el){el.onfocus=function(){if(!el.dataset.history){rememberCaptionEdit();el.dataset.history='1';}selectCaption(+el.dataset.capText,false,true);};el.oninput=function(){state.captions[+el.dataset.capText].text=el.value;updateSrt();renderCuts();};});
+    $$('[data-cap-text]',wrap).forEach(function(el){el.onfocus=function(){if(!el.dataset.history){rememberCaptionEdit();el.dataset.history='1';}selectCaption(+el.dataset.capText,false,true);};el.oninput=function(){state.captions[+el.dataset.capText].text=el.value;updateSrt();renderCuts();markDirty();};});
     $$('[data-cue]',wrap).forEach(function(el){el.onclick=function(){selectCaption(+el.dataset.cue,true,true);};});
     $$('[data-cap-split]',wrap).forEach(function(el){el.onclick=function(){var i=+el.dataset.capSplit,area=$('[data-cap-text="'+i+'"]',wrap);splitCaption(i,area?area.selectionStart:null);};});
-    $$('[data-cap-delete]',wrap).forEach(function(el){el.onclick=function(){var i=+el.dataset.capDelete;rememberCaptionEdit();state.captions.splice(i,1);if(state.selectedCaption===i)state.selectedCaption=null;else if(state.selectedCaption>i)state.selectedCaption--;renderCaptions();renderCuts();};}); updateSrt();updateSignals();drawCaptionTimeline();updateHistoryButtons();renderMergeOffer();
+    $$('[data-cap-delete]',wrap).forEach(function(el){el.onclick=function(){var i=+el.dataset.capDelete;if(!confirm('Remove caption '+(i+1)+' ('+(state.captions[i]?state.captions[i].text:'')+')?'))return;rememberCaptionEdit();state.captions.splice(i,1);if(state.selectedCaption===i)state.selectedCaption=null;else if(state.selectedCaption>i)state.selectedCaption--;renderCaptions();renderCuts();};}); updateSrt();updateSignals();drawCaptionTimeline();updateHistoryButtons();renderMergeOffer();
   }
   function srtText(vtt){return (vtt?'WEBVTT\n\n':'')+state.captions.map(function(c,i){return (vtt?'':(i+1)+'\n')+stamp(c.start,vtt)+' --> '+stamp(c.end,vtt)+'\n'+c.text;}).join('\n\n');}
   function assTime(t){t=Math.max(0,Number(t)||0);var h=Math.floor(t/3600);t-=h*3600;var m=Math.floor(t/60);t-=m*60;return h+':'+String(m).padStart(2,'0')+':'+String(Math.floor(t)).padStart(2,'0')+'.'+String(Math.round((t-Math.floor(t))*100)).padStart(2,'0');}
@@ -1023,13 +1046,13 @@
     return header+state.captions.map(function(c){var words=String(c.text).replace(/[{}]/g,'').split(/\s+/).filter(Boolean),centis=Math.max(1,Math.round((c.end-c.start)*100)),each=Math.max(1,Math.floor(centis/Math.max(1,words.length))),used=0,body=words.map(function(w,i){var n=i===words.length-1?centis-used:each;used+=n;return '{\\kf'+Math.max(1,n)+'}'+w;}).join(' ');return 'Dialogue: 0,'+assTime(c.start)+','+assTime(c.end)+',Karaoke,,0,0,0,karaoke,'+body;}).join('\n');
   }
   function updateSrt(){ $('#srtPreview').textContent=srtText(false); }
-  $$('[data-export]').forEach(function(b){b.onclick=function(){var t=b.dataset.export;if(t==='srt')download(slugName('srt'),srtText(false),'application/x-subrip');if(t==='vtt')download(slugName('vtt'),srtText(true),'text/vtt');if(t==='ass')download(slugName('karaoke.ass'),assText(),'text/plain');if(t==='json')download(slugName('captions.json'),JSON.stringify(state.captions,null,2),'application/json');};});
+  $$('[data-export]').forEach(function(b){b.onclick=function(){var t=b.dataset.export;if(t==='srt')download(slugName('srt'),srtText(false),'application/x-subrip');if(t==='vtt')download(slugName('vtt'),srtText(true),'text/vtt');if(t==='ass')download(slugName('karaoke.ass'),assText(),'text/plain');if(t==='json')download(slugName('captions.json'),JSON.stringify(state.captions,null,2),'application/json');toast('Caption file downloaded');};});
   $('#copySrt').onclick=function(){navigator.clipboard.writeText(srtText(false)).then(function(){toast('SRT copied');}).catch(function(){toast('Copy is unavailable here');});};
   function applyKaraokeCue(){
     var on=$('#karaokeNudgeOn').checked,ms=Number($('#karaokeNudge').value)||250;$('#karaokeNudgeValue').textContent=ms+' ms';
     if(!state.captions.length)return;if(on){if(!state.karaokeBase)state.karaokeBase=cloneCaptions();state.captions=state.karaokeBase.map(function(c){var duration=c.end-c.start,start=Math.max(0,c.start-ms/1000);return Object.assign({},c,{start:start,end:start+duration});});}
     else if(state.karaokeBase){state.captions=state.karaokeBase;state.karaokeBase=null;}
-    renderCaptions();renderCuts();if($('#view-story').classList.contains('active'))renderStory();
+    renderCaptions();renderCuts();markDirty();if($('#view-story').classList.contains('active'))renderStory();
   }
   $('#karaokeNudge').oninput=function(){$('#karaokeNudgeValue').textContent=this.value+' ms';if($('#karaokeNudgeOn').checked)applyKaraokeCue();};
   $('#karaokeNudgeOn').onchange=function(){if(this.checked)rememberCaptionEdit();else{state.captionUndo.push(cloneCaptions());state.captionRedo=[];updateHistoryButtons();}applyKaraokeCue();toast(this.checked?'Early karaoke cue on':'Early karaoke cue off');};
@@ -1078,11 +1101,11 @@
     ['#storyPlay','#storyPause','#storyStop'].forEach(function(id){$(id).disabled=!has;});renderStoryCaption();
   }
   function acceptStoryVideo(file,index){
-    if(!file||(!/^video\/(mp4|webm|quicktime)$/i.test(file.type||'')&&!/\.(mp4|webm|mov)$/i.test(file.name||''))){toast('Choose an MP4, WebM, or MOV video');return;}var shot=state.shots[index];if(!shot)return;if(shot.mediaUrl)URL.revokeObjectURL(shot.mediaUrl);shot.mediaUrl=URL.createObjectURL(file);shot.mediaName=file.name;state.selectedShot=index;loadStoryVideo();renderStoryMediaLane();renderShotListOnly();toast('Video attached to scene '+(index+1));
+    if(!file||(!/^video\/(mp4|webm|quicktime)$/i.test(file.type||'')&&!/\.(mp4|webm|mov)$/i.test(file.name||''))){toast('Choose an MP4, WebM, or MOV video');return;}var shot=state.shots[index];if(!shot)return;if(shot.mediaUrl)URL.revokeObjectURL(shot.mediaUrl);shot.mediaUrl=URL.createObjectURL(file);shot.mediaName=file.name;state.selectedShot=index;loadStoryVideo();renderStoryMediaLane();renderShotListOnly();toast('Video attached to '+(shot.name||('Scene '+(index+1))));
   }
   function renderStoryMediaLane(){
     var lane=$('#storyMediaLane');if(!lane)return;if(!state.shots.length){lane.innerHTML='<span style="color:#8fa49b;padding:8px">Build the cut map to create scene blocks.</span>';return;}
-    lane.innerHTML=state.shots.map(function(s,i){return '<button class="story-media-block '+(i===state.selectedShot?'active ':'')+(s.mediaUrl?'loaded':'')+'" data-media-shot="'+i+'"><b>'+String(i+1).padStart(2,'0')+' · '+fmt(s.start,true)+'–'+fmt(s.end,true)+'</b><small>'+(s.mediaName?esc(s.mediaName):'Drop MP4 / click to select')+'</small></button>';}).join('');
+    lane.innerHTML=state.shots.map(function(s,i){return '<button class="story-media-block '+(i===state.selectedShot?'active ':'')+(s.mediaUrl?'loaded':'')+'" data-media-shot="'+i+'"><b>'+esc(s.name||('Scene '+(i+1)))+' · '+fmt(s.start,true)+'–'+fmt(s.end,true)+'</b><small>'+(s.mediaName?esc(s.mediaName):'Drop MP4 / click to select')+'</small></button>';}).join('');
     $$('[data-media-shot]',lane).forEach(function(b){var i=+b.dataset.mediaShot;b.onclick=function(){saveCurrentShot();state.selectedShot=i;loadShot();renderShotListOnly();renderStoryMediaLane();loadStoryVideo();};b.ondragover=function(e){e.preventDefault();b.classList.add('active');};b.ondragleave=function(){b.classList.toggle('active',i===state.selectedShot);};b.ondrop=function(e){e.preventDefault();acceptStoryVideo(e.dataTransfer.files[0],i);};});
   }
   $('#storyVideoFile').onchange=function(){if(this.files[0])acceptStoryVideo(this.files[0],state.selectedShot);this.value='';};
@@ -1091,52 +1114,57 @@
   $('#storyPlay').onclick=function(){var v=$('#storyVideo');v.play().catch(function(){toast('Tap Play scene again to allow video playback');});};$('#storyPause').onclick=function(){$('#storyVideo').pause();};$('#storyStop').onclick=function(){var v=$('#storyVideo');v.pause();v.currentTime=0;renderStoryCaption();};
   function clearFrame(canvas,label){var x=canvas.getContext('2d');x.fillStyle='#050807';x.fillRect(0,0,canvas.width,canvas.height);x.fillStyle='#91a59d';x.font='16px '+getComputedStyle(document.documentElement).getPropertyValue('--sans');x.textAlign='center';x.fillText(label,canvas.width/2,canvas.height/2);}
   function captureFrame(url,at,canvas){return new Promise(function(resolve,reject){if(!url){reject(new Error('missing'));return;}var v=document.createElement('video');v.muted=true;v.preload='auto';v.src=url;v.onloadedmetadata=function(){v.currentTime=Math.max(0,Math.min(Math.max(0,v.duration-.03),at==='end'?v.duration-.04:.04));};v.onseeked=function(){var x=canvas.getContext('2d');x.fillStyle='#050807';x.fillRect(0,0,canvas.width,canvas.height);var scale=Math.min(canvas.width/v.videoWidth,canvas.height/v.videoHeight),w=v.videoWidth*scale,h=v.videoHeight*scale;x.drawImage(v,(canvas.width-w)/2,(canvas.height-h)/2,w,h);resolve();};v.onerror=reject;});}
-  $('#checkHandoff').onclick=function(){var current=state.shots[state.selectedShot],next=state.shots[state.selectedShot+1],out=$('#handoffOut'),inn=$('#handoffIn');$('#handoffOutLabel').textContent='Scene '+(state.selectedShot+1)+' · last frame';$('#handoffInLabel').textContent=next?'Scene '+(state.selectedShot+2)+' · first frame':'No next scene';if(!current||!current.mediaUrl){clearFrame(out,'Add video to the current scene');}if(!next||!next.mediaUrl){clearFrame(inn,next?'Add video to the next scene':'No next scene');}var jobs=[];if(current&&current.mediaUrl)jobs.push(captureFrame(current.mediaUrl,'end',out));if(next&&next.mediaUrl)jobs.push(captureFrame(next.mediaUrl,'start',inn));Promise.allSettled(jobs).then(function(){toast(jobs.length?'Handoff frames captured':'Add videos to compare the handoff');});};
+  $('#checkHandoff').onclick=function(){var current=state.shots[state.selectedShot],next=state.shots[state.selectedShot+1],out=$('#handoffOut'),inn=$('#handoffIn');$('#handoffOutLabel').textContent=(current?(current.name||('Scene '+(state.selectedShot+1))):'Scene')+' · last frame';$('#handoffInLabel').textContent=next?(next.name||('Scene '+(state.selectedShot+2)))+' · first frame':'No next scene';if(!current||!current.mediaUrl){clearFrame(out,'Add video to the current scene');}if(!next||!next.mediaUrl){clearFrame(inn,next?'Add video to the next scene':'No next scene');}var jobs=[];if(current&&current.mediaUrl)jobs.push(captureFrame(current.mediaUrl,'end',out));if(next&&next.mediaUrl)jobs.push(captureFrame(next.mediaUrl,'start',inn));Promise.allSettled(jobs).then(function(){toast(jobs.length?'Handoff frames captured':'Add videos to compare the handoff');});};
 
   function renderStory(){
     syncShots(); if(state.selectedShot>=state.shots.length)state.selectedShot=0;
     var w=$('#shotList'); if(!state.shots.length){w.innerHTML='<div class="empty"><strong>No shots yet.</strong>Build the cut map first.</div>';return;}
-    w.innerHTML=state.shots.map(function(s,i){var cap=captionForRange(s.start,s.end);return '<button class="shot '+(i===state.selectedShot?'active':'')+'" data-shot="'+i+'"><b>'+String(i+1).padStart(2,'0')+'</b><span><strong>'+fmt(s.start,true)+'–'+fmt(s.end,true)+' · '+esc(s.mode)+'</strong><small>'+esc(s.prompt||(cap?cap.text:'No direction yet'))+'</small></span></button>';}).join('');
+    w.innerHTML=state.shots.map(function(s,i){var cap=captionForRange(s.start,s.end);return '<button class="shot '+(i===state.selectedShot?'active':'')+'" data-shot="'+i+'"><b>'+esc(s.name||('Scene '+(i+1)))+'</b><span><strong>'+fmt(s.start,true)+'–'+fmt(s.end,true)+' · '+esc(s.mode)+'</strong><small>'+esc(s.prompt||(cap?cap.text:'No direction yet'))+'</small></span></button>';}).join('');
     $$('[data-shot]',w).forEach(function(b){b.onclick=function(){saveCurrentShot();state.selectedShot=+b.dataset.shot;loadShot();renderShotListOnly();renderStoryMediaLane();loadStoryVideo();};});loadShot();renderStoryMediaLane();loadStoryVideo();applyCaptionLook();updateCost();
   }
-  function renderShotListOnly(){ $$('.shot').forEach(function(x,i){x.classList.toggle('active',i===state.selectedShot);var s=state.shots[i],cap=captionForRange(s.start,s.end);$('strong',x).textContent=fmt(s.start,true)+'–'+fmt(s.end,true)+' · '+s.mode;$('small',x).textContent=s.prompt||(cap?cap.text:'No direction yet');}); }
-  function loadShot(){var s=state.shots[state.selectedShot];if(!s)return;state.mode=s.mode;$$('.mode').forEach(function(b){b.classList.toggle('active',b.dataset.mode===s.mode);});$('#shotPrompt').value=s.prompt;$('#promptStyle').value=s.style;compile();}
-  function saveCurrentShot(){var s=state.shots[state.selectedShot];if(!s)return;s.mode=state.mode;s.prompt=$('#shotPrompt').value.trim();s.style=$('#promptStyle').value;s.compiled=$('#compiledPrompt').value;}
+  function renderShotListOnly(){ $$('.shot').forEach(function(x,i){x.classList.toggle('active',i===state.selectedShot);var s=state.shots[i],cap=captionForRange(s.start,s.end);$('b',x).textContent=s.name||('Scene '+(i+1));$('strong',x).textContent=fmt(s.start,true)+'–'+fmt(s.end,true)+' · '+s.mode;$('small',x).textContent=s.prompt||(cap?cap.text:'No direction yet');}); }
+  function loadShot(){var s=state.shots[state.selectedShot];if(!s)return;state.mode=s.mode;$$('.mode').forEach(function(b){b.classList.toggle('active',b.dataset.mode===s.mode);});$('#sceneName').value=s.name||('Scene '+(state.selectedShot+1));$('#shotPrompt').value=s.prompt;$('#promptStyle').value=s.style;compile();}
+  function saveCurrentShot(){var s=state.shots[state.selectedShot];if(!s)return;s.mode=state.mode;s.prompt=$('#shotPrompt').value.trim();s.style=$('#promptStyle').value;s.compiled=$('#compiledPrompt').value;markDirty();}
   function compile(){
     var s=state.shots[state.selectedShot];if(!s){$('#compiledPrompt').value='';return;}var cap=captionForRange(s.start,s.end);var parts=[];
     parts.push((state.aspect||'9:16 vertical')+' music-video shot, '+(s.end-s.start).toFixed(1)+' seconds.');parts.push($('#promptStyle').value+'. '+state.mode+' mode.');
     if($('#worldBible').value.trim())parts.push('CONTINUITY: '+$('#worldBible').value.trim());if($('#shotPrompt').value.trim())parts.push('SHOT: '+$('#shotPrompt').value.trim());if(cap)parts.push('LYRIC BEAT: “'+cap.text+'”');
     parts.push('Keep the action readable within one continuous shot. No edits inside the clip.');if($('#negativePrompt').value.trim())parts.push('AVOID: '+$('#negativePrompt').value.trim()+'.');$('#compiledPrompt').value=parts.join('\n\n');
   }
-  $$('.mode').forEach(function(b){b.onclick=function(){state.mode=b.dataset.mode;$$('.mode').forEach(function(x){x.classList.toggle('active',x===b);});compile();};});
-  ['worldBible','shotPrompt','promptStyle','negativePrompt','aspect'].forEach(function(id){$('#'+id).addEventListener('input',compile);});
-  $('#applyShot').onclick=function(){saveCurrentShot();renderShotListOnly();toast('Shot '+(state.selectedShot+1)+' updated');};
+  $$('.mode').forEach(function(b){b.onclick=function(){state.mode=b.dataset.mode;$$('.mode').forEach(function(x){x.classList.toggle('active',x===b);});compile();saveCurrentShot();};});
+  ['worldBible','shotPrompt','promptStyle','negativePrompt','aspect'].forEach(function(id){$('#'+id).addEventListener('input',function(){compile();saveCurrentShot();});});
+  $('#sceneName').addEventListener('input',function(){var s=state.shots[state.selectedShot];if(!s)return;s.name=this.value.trim()||('Scene '+(state.selectedShot+1));renderShotListOnly();renderStoryMediaLane();updateCost();markDirty();});
+  $('#applyShot').onclick=function(){saveCurrentShot();renderShotListOnly();toast((state.shots[state.selectedShot].name||('Scene '+(state.selectedShot+1)))+' updated');};
   $('#copyPrompt').onclick=function(){navigator.clipboard.writeText($('#compiledPrompt').value).then(function(){toast('Prompt copied');}).catch(function(){toast('Copy is unavailable here');});};
 
   function csvCell(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"';}
-  function shotCsv(){saveCurrentShot();var rows=[['Shot','In','Out','Duration','Mode','Style','Lyric','Direction','Compiled prompt','Rendered']];state.shots.forEach(function(s,i){var c=captionForRange(s.start,s.end);rows.push([i+1,s.start.toFixed(2),s.end.toFixed(2),(s.end-s.start).toFixed(2),s.mode,s.style,c?c.text:'',s.prompt,s.compiled,s.rendered?'Yes':'No']);});return rows.map(function(r){return r.map(csvCell).join(',');}).join('\n');}
-  $('#downloadShots').onclick=function(){download(slugName('shot-list.csv'),shotCsv(),'text/csv');};
-  $('#downloadPack').onclick=function(){saveCurrentShot();var pack={format:'Sixcut production pack v1',title:state.title,aspect:state.aspect,duration:state.duration,worldBible:$('#worldBible').value,captions:state.captions,shots:state.shots};download(slugName('production-pack.json'),JSON.stringify(pack,null,2),'application/json');};
+  function shotCsv(){saveCurrentShot();var rows=[['Shot','In','Out','Duration','Mode','Style','Lyric','Direction','Compiled prompt','Rendered']];state.shots.forEach(function(s,i){var c=captionForRange(s.start,s.end);rows.push([(s.name||('Scene '+(i+1))),s.start.toFixed(2),s.end.toFixed(2),(s.end-s.start).toFixed(2),s.mode,s.style,c?c.text:'',s.prompt,s.compiled,s.rendered?'Yes':'No']);});return rows.map(function(r){return r.map(csvCell).join(',');}).join('\n');}
+  $('#downloadShots').onclick=function(){download(slugName('shot-list.csv'),shotCsv(),'text/csv');toast('Shot list downloaded');};
+  $('#downloadPack').onclick=function(){saveCurrentShot();var pack={format:'Sixcut production pack v1',title:state.title,aspect:state.aspect,duration:state.duration,worldBible:$('#worldBible').value,captions:state.captions,shots:state.shots};download(slugName('production-pack.json'),JSON.stringify(pack,null,2),'application/json');toast('Production pack downloaded');};
   function stitchText(){
     saveCurrentShot(); var lines=['# '+(state.title||'Untitled video'),'','Sequential video prompt chain','Aspect: '+state.aspect,'Total runtime: '+fmt(state.duration),''];
-    state.shots.forEach(function(s,i){lines.push('## Shot '+String(i+1).padStart(2,'0')+' · '+fmt(s.start,true)+'–'+fmt(s.end,true)+' · '+(s.end-s.start).toFixed(1)+' seconds','',s.compiled||('No direction has been written for this shot.'),'');});
+    state.shots.forEach(function(s,i){lines.push('## '+(s.name||('Scene '+(i+1)))+' · '+fmt(s.start,true)+'–'+fmt(s.end,true)+' · '+(s.end-s.start).toFixed(1)+' seconds','',s.compiled||('No direction has been written for this shot.'),'');});
     return lines.join('\n');
   }
-  $('#downloadStitch').onclick=function(){download(slugName('stitched-prompts.md'),stitchText(),'text/markdown');};
+  $('#downloadStitch').onclick=function(){download(slugName('stitched-prompts.md'),stitchText(),'text/markdown');toast('Stitched prompts downloaded');};
   $('#copyStitch').onclick=function(){navigator.clipboard.writeText(stitchText()).then(function(){toast('Stitched prompt chain copied');}).catch(function(){toast('Copy is unavailable here');});};
   $('#showCost').onclick=function(){$('#costSection').hidden=false;updateCost();$('#costSection').scrollIntoView({behavior:'smooth'});};
-  $('#unitCost').oninput=updateCost;
+  $('#unitCost').oninput=function(){updateCost();markDirty();};
   function updateCost(){
-    var unit=Math.max(0,+$('#unitCost').value||0), body=$('#ledgerBody');body.innerHTML=state.shots.map(function(s,i){return '<tr><td><b>Shot '+String(i+1).padStart(2,'0')+'</b></td><td>'+(s.rendered?'Already rendered':'New render')+'</td><td>'+(s.end-s.start).toFixed(1)+'s</td><td>'+(s.rendered?'—':'$'+unit.toFixed(2))+'</td><td><button class="render-toggle '+(s.rendered?'on':'')+'" data-rendered="'+i+'" aria-label="Mark shot '+(i+1)+' as '+(s.rendered?'not rendered':'rendered')+'"></button></td></tr>';}).join('');
-    $$('[data-rendered]',body).forEach(function(b){b.onclick=function(){state.shots[+b.dataset.rendered].rendered=!state.shots[+b.dataset.rendered].rendered;updateCost();};});var done=state.shots.filter(function(s){return s.rendered;}).length,newN=state.shots.length-done;$('#costTotal').textContent='$'+(newN*unit).toFixed(2);$('#newRenders').textContent=newN;$('#doneRenders').textContent=done;$('#runtimeTotal').textContent=fmt(state.shots.reduce(function(a,s){return a+s.end-s.start;},0));
+    var unit=Math.max(0,+$('#unitCost').value||0), body=$('#ledgerBody');body.innerHTML=state.shots.map(function(s,i){return '<tr><td><b>'+esc(s.name||('Scene '+(i+1)))+'</b></td><td>'+(s.rendered?'Already rendered':'New render')+'</td><td>'+(s.end-s.start).toFixed(1)+'s</td><td>'+(s.rendered?'—':'$'+unit.toFixed(2))+'</td><td><button class="render-toggle '+(s.rendered?'on':'')+'" data-rendered="'+i+'" aria-label="Mark '+(s.name||('Scene '+(i+1)))+' as '+(s.rendered?'not rendered':'rendered')+'"></button></td></tr>';}).join('');
+    $$('[data-rendered]',body).forEach(function(b){b.onclick=function(){state.shots[+b.dataset.rendered].rendered=!state.shots[+b.dataset.rendered].rendered;updateCost();markDirty();};});var done=state.shots.filter(function(s){return s.rendered;}).length,newN=state.shots.length-done;$('#costTotal').textContent='$'+(newN*unit).toFixed(2);$('#newRenders').textContent=newN;$('#doneRenders').textContent=done;$('#runtimeTotal').textContent=fmt(state.shots.reduce(function(a,s){return a+s.end-s.start;},0));
   }
-  $('#downloadCost').onclick=function(){var unit=Math.max(0,+$('#unitCost').value||0),lines=['SIXCUT COST REPORT',state.title||'Untitled','', 'New renders: '+state.shots.filter(function(s){return !s.rendered;}).length,'Already rendered: '+state.shots.filter(function(s){return s.rendered;}).length,'Unit estimate: $'+unit.toFixed(2),'Estimated new spend: $'+(state.shots.filter(function(s){return !s.rendered;}).length*unit).toFixed(2),'','This is a planning estimate; model pricing and rerolls are not included.'];download(slugName('cost-report.txt'),lines.join('\n'),'text/plain');};
+  $('#downloadCost').onclick=function(){var unit=Math.max(0,+$('#unitCost').value||0),lines=['SIXCUT COST REPORT',state.title||'Untitled','', 'New renders: '+state.shots.filter(function(s){return !s.rendered;}).length,'Already rendered: '+state.shots.filter(function(s){return s.rendered;}).length,'Unit estimate: $'+unit.toFixed(2),'Estimated new spend: $'+(state.shots.filter(function(s){return !s.rendered;}).length*unit).toFixed(2),'','This is a planning estimate; model pricing and rerolls are not included.'];download(slugName('cost-report.txt'),lines.join('\n'),'text/plain');toast('Cost report downloaded');};
 
   function projectData(){saveCurrentShot();var cleanShots=state.shots.map(function(x){var y=Object.assign({},x);delete y.mediaUrl;delete y.mediaName;return y;});return {format:'Sixcut project v1',title:state.title,aspect:state.aspect,duration:state.duration,lyrics:state.lyrics,lyricsStart:state.lyricsStart,captionLayout:state.captionLayout,timedImportMode:state.timedImportMode,countIns:$('#countIns').checked,countGap:$('#countGap').value,bpm:$('#tempoBpm').value,countInAnchor:state.countInAnchor,countInAnchorLocked:state.countInAnchorLocked,cpsLimit:$('#cpsLimit').value,captionFont:state.captionFont,captionStyle:state.captionStyle,captionPosition:state.captionPosition,peaks:state.peaks,cuts:state.cuts,captions:state.captions,shots:cleanShots,worldBible:$('#worldBible').value,negativePrompt:$('#negativePrompt').value,unitCost:$('#unitCost').value,note:'Audio and scene videos are not embedded. Reattach the original media to restore playback.'};}
-  $('#exportProject').onclick=function(){if(!state.cuts.length){toast('Build a timeline before exporting');return;}download(slugName('sixcut.json'),JSON.stringify(projectData(),null,2),'application/json');};
-  $('#projectFile').onchange=function(){var f=this.files[0];if(!f)return;f.text().then(function(t){var d=JSON.parse(t);if(!d.format||d.format.indexOf('Sixcut')!==0)throw new Error();state.title=d.title||'';state.aspect=d.aspect||'9:16 vertical';state.duration=+d.duration||0;state.lyrics=d.lyrics||'';state.lyricsStart=Number.isFinite(+d.lyricsStart)?+d.lyricsStart:(d.captions&&d.captions[0]?+d.captions[0].start:0);state.captionLayout=d.captionLayout==='karaoke'?'karaoke':'hit';state.timedImportMode=d.timedImportMode==='preserve'?'preserve':'reflow';state.preparedLyrics=state.lyrics;state.peaks=d.peaks||[];state.cuts=d.cuts||[];state.captions=d.captions||[];state.sourceTimedCaptions=state.captions.filter(function(c){return !c.countIn;}).map(function(c){return {id:c.id,start:c.start,end:c.end,text:c.text};});state.importedSrt=!!state.captions.length;state.shots=d.shots||[];$('#projectTitle').value=state.title;$('#aspect').value=state.aspect;$('#lyrics').value=state.lyrics;$$('[data-caption-size]').forEach(function(x){x.classList.toggle('active',x.dataset.captionSize===state.captionLayout);});$('#countIns').checked=!!d.countIns;$('#countGap').value=d.countGap||8;setTempo(d.bpm||120,'manual');state.countInAnchorLocked=!!d.countInAnchorLocked;state.countInAnchor=Number.isFinite(+d.countInAnchor)?+d.countInAnchor:state.lyricsStart;$('#countInAnchor').value=fieldTime(state.countInAnchor);$('#cpsLimit').value=d.cpsLimit||17;state.captionFont=d.captionFont||'clean';state.captionStyle=d.captionStyle||'outline';state.captionPosition=d.captionPosition||'bottom';$('#captionFont').value=state.captionFont;$('#captionStyle').value=state.captionStyle;$('#captionPosition').value=state.captionPosition;applyCaptionLook();$('#timedImportMode').value=state.timedImportMode;$('#prepStatus').textContent=state.captions.length+' caption blocks restored';setAnchor(state.lyricsStart,'manual');$('#worldBible').value=d.worldBible||'';$('#negativePrompt').value=d.negativePrompt||$('#negativePrompt').value;$('#unitCost').value=d.unitCost||'.40';updateSignals();updateMetrics();renderCuts();renderCaptions();renderStory();nav('cuts');toast('Project imported — reattach audio for playback');}).catch(function(){toast('That is not a valid Sixcut project');});};
+  $('#exportProject').onclick=function(){if(!state.cuts.length){toast('Build a timeline before exporting');return;}download(slugName('sixcut.json'),JSON.stringify(projectData(),null,2),'application/json');toast('Project exported');};
+  function loadProjectData(d){state.title=d.title||'';state.aspect=d.aspect||'9:16 vertical';state.duration=+d.duration||0;state.lyrics=d.lyrics||'';state.lyricsStart=Number.isFinite(+d.lyricsStart)?+d.lyricsStart:(d.captions&&d.captions[0]?+d.captions[0].start:0);state.captionLayout=d.captionLayout==='karaoke'?'karaoke':'hit';state.timedImportMode=d.timedImportMode==='preserve'?'preserve':'reflow';state.preparedLyrics=state.lyrics;state.peaks=d.peaks||[];state.cuts=d.cuts||[];state.captions=d.captions||[];state.sourceTimedCaptions=state.captions.filter(function(c){return !c.countIn;}).map(function(c){return {id:c.id,start:c.start,end:c.end,text:c.text};});state.importedSrt=!!state.captions.length;state.shots=d.shots||[];$('#projectTitle').value=state.title;$('#aspect').value=state.aspect;$('#lyrics').value=state.lyrics;$$('[data-caption-size]').forEach(function(x){x.classList.toggle('active',x.dataset.captionSize===state.captionLayout);});$('#countIns').checked=!!d.countIns;$('#countGap').value=d.countGap||8;setTempo(d.bpm||120,'manual');state.countInAnchorLocked=!!d.countInAnchorLocked;state.countInAnchor=Number.isFinite(+d.countInAnchor)?+d.countInAnchor:state.lyricsStart;$('#countInAnchor').value=fieldTime(state.countInAnchor);$('#cpsLimit').value=d.cpsLimit||17;state.captionFont=d.captionFont||'clean';state.captionStyle=d.captionStyle||'outline';state.captionPosition=d.captionPosition||'bottom';$('#captionFont').value=state.captionFont;$('#captionStyle').value=state.captionStyle;$('#captionPosition').value=state.captionPosition;applyCaptionLook();$('#timedImportMode').value=state.timedImportMode;$('#prepStatus').textContent=state.captions.length+' caption blocks restored';setAnchor(state.lyricsStart,'manual');$('#worldBible').value=d.worldBible||'';$('#negativePrompt').value=d.negativePrompt||$('#negativePrompt').value;$('#unitCost').value=d.unitCost||'.40';updateSignals();updateMetrics();renderCuts();renderCaptions();renderStory();nav('cuts');markDirty();}
+  function restoreAutosave(){try{var raw=localStorage.getItem(AUTOSAVE_KEY);if(!raw)return false;var d=JSON.parse(raw);if(!d||!d.format||d.format.indexOf('Sixcut')!==0)return false;loadProjectData(d);return true;}catch(e){return false;}}
+  $('#projectFile').onchange=function(){var f=this.files[0];if(!f)return;f.text().then(function(t){var d=JSON.parse(t);if(!d.format||d.format.indexOf('Sixcut')!==0)throw new Error();loadProjectData(d);toast('Project imported — reattach audio for playback');}).catch(function(){toast('That is not a valid Sixcut project');});};
 
   applyCaptionLook();updateSignals(); drawAnchorTrace(); renderCuts(); renderCaptions();renderStoryMediaLane();
+  clearFrame($('#handoffOut'),'Add an MP4 to compare');clearFrame($('#handoffIn'),'Add an MP4 to compare');
+  if(restoreAutosave())toast('Restored your last session — reattach audio for playback');
 })();
 </script>
 </body>
